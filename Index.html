@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Aset & Stock Opname</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:#f1f3f4;color:#202124}
+  header{background:#1a73e8;color:#fff;padding:14px 18px;font-size:18px;font-weight:600}
+  nav{display:flex;gap:4px;background:#fff;padding:8px 12px;border-bottom:1px solid #dadce0;flex-wrap:wrap}
+  nav button{border:0;background:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:#5f6368}
+  nav button.active{background:#e8f0fe;color:#1a73e8;font-weight:600}
+  main{max-width:1100px;margin:16px auto;padding:0 12px}
+  .tab{display:none}.tab.active{display:block}
+  .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  h3{margin:0 0 12px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  label{font-size:12px;color:#5f6368;display:block;margin-bottom:3px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid #dadce0;border-radius:8px;font-size:14px;font-family:inherit}
+  textarea{min-height:90px}
+  button.btn{background:#1a73e8;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+  button.btn.sec{background:#fff;color:#1a73e8;border:1px solid #dadce0}
+  button.btn.red{background:#d93025}
+  button.btn:disabled{opacity:.5}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+  th{background:#fafafa;color:#5f6368}
+  .tw{overflow-x:auto}
+  .badge{padding:2px 8px;border-radius:10px;font-size:12px;background:#eee}
+  .ok{background:#e6f4ea;color:#137333}.warn{background:#fef7e0;color:#b06000}.bad{background:#fce8e6;color:#c5221f}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{flex:1;min-width:110px;background:#f8f9fa;border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:24px}
+  #reader{width:100%;max-width:420px;margin:auto;border-radius:10px;overflow:hidden}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+
+  /* ===== LABEL QR ===== */
+  #printArea{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,180px),1fr));gap:10px}
+  .label{background:#fff;border:1px dashed #9aa0a6;padding:10px 6px;text-align:center;page-break-inside:avoid;break-inside:avoid}
+  .label .qr{display:flex;justify-content:center}
+  .label .qr img,.label .qr canvas{max-width:100%}
+  .label .nm{font-weight:700;font-size:13px;margin-top:6px;word-break:break-word}
+  .label .cd{font-family:Consolas,monospace;font-size:12px;margin-top:2px;letter-spacing:.5px}
+
+  @media print{
+    body{background:#fff}
+    header,nav,.noprint,.toast{display:none!important}
+    main{margin:0;max-width:none;padding:0}
+    .card{box-shadow:none;padding:0;margin:0}
+    #printArea{gap:6px}
+    .label{border:1px solid #000}
+  }
+</style>
+</head>
+<body>
+<header>📦 QR Aset & Stock Opname</header>
+<nav>
+  <button class="active" data-t="aset">Data Aset</button>
+  <button data-t="cetak">Cetak QR</button>
+  <button data-t="scan">Scan Opname</button>
+  <button data-t="rekap">Rekap Opname</button>
+</nav>
+
+<main>
+<!-- ================= DATA ASET ================= -->
+<section id="aset" class="tab active">
+  <div class="card">
+    <h3>Tambah Aset</h3>
+    <div class="grid">
+      <div><label>Kode Aset (kosongkan = otomatis)</label><input id="fKode" placeholder="AST-00001"></div>
+      <div><label>Nama Aset *</label><input id="fNama" placeholder="Laptop Dell Latitude"></div>
+      <div><label>Kategori</label><input id="fKat" placeholder="Elektronik"></div>
+      <div><label>Lokasi</label><input id="fLok" placeholder="Ruang IT"></div>
+      <div><label>Kondisi</label>
+        <select id="fKon"><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option></select></div>
+    </div>
+    <div class="row"><button class="btn" id="btnAdd">Simpan Aset</button></div>
+  </div>
+
+  <div class="card">
+    <h3>Tambah Banyak (Bulk)</h3>
+    <label>Satu baris per aset, format: Nama;Kategori;Lokasi (kode dibuat otomatis)</label>
+    <textarea id="bulk" placeholder="Laptop Dell;Elektronik;Ruang IT&#10;Kursi Kerja;Furniture;Ruang Admin"></textarea>
+    <div class="row"><button class="btn sec" id="btnBulk">Simpan Semua</button></div>
+  </div>
+
+  <div class="card">
+    <h3>Daftar Aset (<span id="cnt">0</span>)</h3>
+    <input id="q" placeholder="Cari kode / nama / lokasi..." style="margin-bottom:10px">
+    <div class="tw"><table>
+      <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Kondisi</th><th>Opname Terakhir</th><th></th></tr></thead>
+      <tbody id="tbAset"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= CETAK ================= -->
+<section id="cetak" class="tab">
+  <div class="card noprint">
+    <h3>Cetak Label QR</h3>
+    <div class="grid">
+      <div><label>Ukuran QR</label>
+        <select id="qrSize"><option value="100">Kecil (100px)</option><option value="140" selected>Sedang (140px)</option><option value="180">Besar (180px)</option></select></div>
+      <div><label>Pilih aset</label>
+        <select id="pilih"><option value="all">Semua aset</option><option value="sel">Hanya yang dicentang</option></select></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnGen">Tampilkan Label</button>
+      <button class="btn sec" id="btnPrint">🖨️ Cetak / Simpan PDF</button>
+      <button class="btn sec" id="btnCheckAll">Centang semua</button>
+    </div>
+    <div class="tw" style="margin-top:12px;max-height:220px;overflow:auto"><table><tbody id="tbPick"></tbody></table></div>
+  </div>
+  <div class="card"><div id="printArea"></div></div>
+</section>
+
+<!-- ================= SCAN ================= -->
+<section id="scan" class="tab">
+  <div class="card">
+    <h3>Scan QR Aset</h3>
+    <div class="grid">
+      <div><label>Periode Opname</label><input id="periode"></div>
+      <div><label>Nama Petugas</label><input id="petugas" placeholder="Nama Anda"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnCam">📷 Mulai Kamera</button>
+      <button class="btn sec" id="btnStop" style="display:none">Stop Kamera</button>
+      <label class="btn sec" style="margin:0;cursor:pointer">🖼️ Scan dari Foto
+        <input type="file" id="fileQR" accept="image/*" capture="environment" style="display:none"></label>
+    </div>
+    <div id="camInfo" style="font-size:13px;margin-top:10px;color:#5f6368"></div>
+    <div id="reader" style="margin-top:12px"></div>
+    <div class="row">
+      <div style="flex:1;min-width:200px"><label>Atau ketik / scan dengan alat scanner (USB) lalu Enter</label>
+        <input id="manual" placeholder="AST-00001"></div>
+      <button class="btn sec" id="btnManual">Cari</button>
+    </div>
+  </div>
+
+  <div class="card" id="formOp" style="display:none">
+    <h3>Konfirmasi Aset</h3>
+    <div class="grid">
+      <div><label>Kode</label><input id="oKode" readonly></div>
+      <div><label>Nama Aset</label><input id="oNama" readonly></div>
+      <div><label>Lokasi Sistem</label><input id="oLokSis" readonly></div>
+      <div><label>Lokasi Aktual</label><input id="oLokAkt"></div>
+      <div><label>Kondisi</label>
+        <select id="oKon"><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option><option>Hilang</option></select></div>
+      <div><label>Catatan</label><input id="oCat"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnSaveOp">✔ Simpan Opname</button>
+      <button class="btn sec" id="btnCancelOp">Batal</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REKAP ================= -->
+<section id="rekap" class="tab">
+  <div class="card">
+    <h3>Rekap Stock Opname</h3>
+    <div class="row" style="margin-top:0">
+      <div><label>Periode</label><input id="rPeriode"></div>
+      <button class="btn" id="btnRekap">Muat Rekap</button>
+    </div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><b id="sTotal">0</b>Total Aset</div>
+      <div class="stat"><b id="sSudah" style="color:#137333">0</b>Sudah</div>
+      <div class="stat"><b id="sBelum" style="color:#c5221f">0</b>Belum</div>
+    </div>
+  </div>
+  <div class="card tw"><table>
+    <thead><tr><th>Kode</th><th>Nama</th><th>Lokasi</th><th>Status</th><th>Kondisi</th><th>Waktu</th><th>Petugas</th></tr></thead>
+    <tbody id="tbRekap"></tbody>
+  </table></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ASSETS = [];
+let scanner = null;
+let currentAsset = null;
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2800); }
+// ====== KONFIGURASI ======
+// Kosong  = dijalankan di dalam Apps Script (kamera tidak bisa).
+// Terisi  = halaman di-hosting sendiri (GitHub Pages dll), kamera BISA. Isi dengan URL web app (.../exec)
+const API_URL = '';
+const API_KEY = '';   // samakan dengan API_KEY di Code.gs (boleh kosong)
+
+function call(fn, ...args){
+  if(!API_URL){
+    return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  }
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({fn,args,key:API_KEY})})
+    .then(r=>r.json())
+    .then(j=>{ if(!j.ok) throw new Error(j.error); return j.data; });
+}
+function run(fn, ok, ...args){
+  call(fn,...args).then(ok).catch(e=>toast('⚠ '+(e.message||e)));
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); $(b.dataset.t).classList.add('active');
+  if(b.dataset.t!=='scan') stopCam();
+});
+
+const now = new Date();
+const defPeriode = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('periode').value = defPeriode; $('rPeriode').value = defPeriode;
+
+/* ---------- Data Aset ---------- */
+function loadAssets(){
+  run('getAssets', d=>{ ASSETS=d; renderAssets(); renderPick(); });
+}
+function renderAssets(){
+  const q = $('q').value.toLowerCase();
+  const list = ASSETS.filter(a=>(a.kode+a.nama+a.lokasi+a.kategori).toLowerCase().includes(q));
+  $('cnt').textContent = ASSETS.length;
+  $('tbAset').innerHTML = list.map(a=>`<tr>
+    <td><b>${esc(a.kode)}</b></td><td>${esc(a.nama)}</td><td>${esc(a.kategori)}</td>
+    <td>${esc(a.lokasi)}</td><td>${esc(a.kondisi)}</td><td>${esc(a.opname)||'-'}</td>
+    <td><button class="btn red" style="padding:4px 10px" onclick="delAsset('${esc(a.kode)}')">Hapus</button></td></tr>`).join('')
+    || '<tr><td colspan="7" style="text-align:center;color:#888">Belum ada aset</td></tr>';
+}
+$('q').oninput = renderAssets;
+
+$('btnAdd').onclick = ()=>{
+  const a = {kode:$('fKode').value, nama:$('fNama').value, kategori:$('fKat').value, lokasi:$('fLok').value, kondisi:$('fKon').value};
+  $('btnAdd').disabled = true;
+  call('addAsset', a).then(k=>{
+    $('btnAdd').disabled=false; toast('Tersimpan: '+k);
+    ['fKode','fNama','fKat','fLok'].forEach(i=>$(i).value=''); loadAssets();
+  }).catch(e=>{ $('btnAdd').disabled=false; toast('⚠ '+e.message); });
+};
+$('btnBulk').onclick = ()=>{
+  run('addAssetsBulk', n=>{ toast(n+' aset tersimpan'); $('bulk').value=''; loadAssets(); }, $('bulk').value);
+};
+function delAsset(k){
+  if(!confirm('Hapus aset '+k+'?')) return;
+  run('deleteAsset', ()=>{ toast('Dihapus'); loadAssets(); }, k);
+}
+
+/* ---------- Cetak QR ---------- */
+function renderPick(){
+  $('tbPick').innerHTML = ASSETS.map(a=>
+    `<tr><td style="width:30px"><input type="checkbox" class="chk" value="${esc(a.kode)}"></td><td>${esc(a.kode)}</td><td>${esc(a.nama)}</td></tr>`).join('');
+}
+$('btnCheckAll').onclick = ()=>{
+  const cs=[...document.querySelectorAll('.chk')]; const all=cs.every(c=>c.checked);
+  cs.forEach(c=>c.checked=!all); $('pilih').value='sel';
+};
+$('btnGen').onclick = ()=>{
+  let list = ASSETS;
+  if($('pilih').value==='sel'){
+    const sel = new Set([...document.querySelectorAll('.chk:checked')].map(c=>c.value));
+    list = ASSETS.filter(a=>sel.has(a.kode));
+  }
+  if(!list.length){ toast('Tidak ada aset dipilih'); return; }
+  const size = parseInt($('qrSize').value,10);
+  const area = $('printArea');
+  area.style.setProperty('--w', (size+30)+'px');
+  area.innerHTML = '';
+  list.forEach(a=>{
+    const d = document.createElement('div'); d.className='label';
+    d.innerHTML = '<div class="qr"></div><div class="nm"></div><div class="cd"></div>';
+    d.querySelector('.nm').textContent = a.nama;   // nama aset di bawah QR
+    d.querySelector('.cd').textContent = a.kode;   // kode aset di bawah nama
+    area.appendChild(d);
+    new QRCode(d.querySelector('.qr'), {text:a.kode, width:size, height:size, correctLevel:QRCode.CorrectLevel.M});
+  });
+};
+$('btnPrint').onclick = ()=>{
+  if(!$('printArea').children.length) $('btnGen').click();
+  setTimeout(()=>window.print(), 400);
+};
+
+/* ---------- Scan Opname ---------- */
+function showForm(a){
+  currentAsset = a;
+  $('oKode').value=a.kode; $('oNama').value=a.nama; $('oLokSis').value=a.lokasi;
+  $('oLokAkt').value=a.lokasi; $('oKon').value=a.kondisi||'Baik'; $('oCat').value='';
+  $('formOp').style.display='block';
+  $('formOp').scrollIntoView({behavior:'smooth'});
+}
+function handleCode(code){
+  code = String(code||'').trim(); if(!code) return;
+  run('getAssetByCode', a=>{
+    if(!a){ toast('Aset tidak ditemukan: '+code); return; }
+    if(navigator.vibrate) navigator.vibrate(120);
+    showForm(a);
+  }, code);
+}
+function camDiag(msg, isErr){ const el=$('camInfo'); el.textContent=msg; el.style.color=isErr?'#c5221f':'#137333'; }
+
+function explainErr(err){
+  const n = err && err.name ? err.name : '';
+  const m = String(err && err.message ? err.message : err);
+  if(window.self !== window.top) return '⚠ Halaman masih berjalan di dalam Google Apps Script, kamera diblokir Google. Buka link versi HOSTING (GitHub Pages / Netlify), bukan link script.google.com.';
+  if(!window.isSecureContext) return '⚠ Halaman tidak memakai HTTPS. Kamera hanya bisa dipakai di HTTPS.';
+  if(n==='NotAllowedError' || /permission|denied/i.test(m)) return '⚠ Izin kamera ditolak. Klik ikon gembok/kamera di address bar, pilih Izinkan untuk Kamera, lalu muat ulang halaman.';
+  if(n==='NotFoundError' || /no camera|not found/i.test(m)) return '⚠ Kamera tidak ditemukan di perangkat ini (laptop tanpa webcam?). Pakai HP atau scanner USB.';
+  if(n==='NotReadableError') return '⚠ Kamera sedang dipakai aplikasi lain (Zoom/Meet/tab lain). Tutup dulu lalu coba lagi.';
+  return '⚠ Gagal membuka kamera: ' + n + ' ' + m;
+}
+
+function envStatus(){
+  if(window.self !== window.top) camDiag('⚠ Mode Apps Script terdeteksi: kamera live diblokir. Gunakan link versi hosting.', true);
+  else if(!window.isSecureContext) camDiag('⚠ Bukan HTTPS: kamera tidak bisa dipakai.', true);
+  else if(!API_URL && typeof google === 'undefined') camDiag('⚠ API_URL belum diisi di Index.html.', true);
+  else camDiag('✔ Mode hosting OK, kamera siap dipakai.');
+}
+
+async function startCam(){
+  if(scanner) return;
+  if(typeof Html5Qrcode === 'undefined'){ camDiag('⚠ Library scanner gagal dimuat. Cek koneksi internet lalu muat ulang.', true); return; }
+  camDiag('Membuka kamera...');
+  const inst = new Html5Qrcode('reader', {
+    formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    verbose: false
+  });
+  const cfg = { fps: 10, qrbox: (w,h)=>{ const s=Math.floor(Math.min(w,h)*0.7); return {width:s,height:s}; } };
+  const onOk = txt => { stopCam(); handleCode(txt); };
+
+  const tries = [];
+  let lastErr = null;
+  try{
+    const cams = await Html5Qrcode.getCameras();   // sekaligus meminta izin kamera
+    if(cams && cams.length){
+      const back = cams.find(c=>/back|rear|environment|belakang/i.test(c.label)) || cams[cams.length-1];
+      tries.push(back.id);
+      cams.forEach(c=>{ if(c.id!==back.id) tries.push(c.id); });
+    }
+  }catch(e){ lastErr = e; }
+  if(!lastErr || (lastErr.name!=='NotAllowedError')){
+    tries.push({facingMode:'environment'}, {facingMode:'user'});
+  }
+
+  for(const t of tries){
+    try{
+      await inst.start(t, cfg, onOk, ()=>{});
+      scanner = inst;
+      $('btnCam').style.display='none'; $('btnStop').style.display='inline-block';
+      camDiag('✔ Kamera aktif. Arahkan ke QR code.');
+      return;
+    }catch(e){
+      lastErr = e;
+      if(e && e.name==='NotAllowedError') break;
+    }
+  }
+  scanner = null;
+  console.error(lastErr);
+  camDiag(explainErr(lastErr), true);
+}
+function stopCam(){
+  if(!scanner) return;
+  const s = scanner; scanner = null;
+  s.stop().then(()=>s.clear()).catch(()=>{});
+  $('btnCam').style.display='inline-block'; $('btnStop').style.display='none';
+  envStatus();
+}
+$('btnCam').onclick = startCam;
+$('btnStop').onclick = stopCam;
+$('fileQR').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const s = new Html5Qrcode('reader');
+  s.scanFile(f,false).then(t=>{ handleCode(t); s.clear(); })
+   .catch(()=>toast('QR tidak terbaca pada foto')).finally(()=>{ e.target.value=''; });
+};
+$('btnManual').onclick = ()=>{ handleCode($('manual').value); $('manual').value=''; };
+$('manual').onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); $('btnManual').click(); } };
+
+$('btnSaveOp').onclick = ()=>{
+  if(!currentAsset) return;
+  const d = {kode:currentAsset.kode, periode:$('periode').value, petugas:$('petugas').value,
+             lokasiAktual:$('oLokAkt').value, kondisi:$('oKon').value, catatan:$('oCat').value};
+  $('btnSaveOp').disabled = true;
+  call('saveOpname', d).then(r=>{
+    $('btnSaveOp').disabled=false; toast('✔ '+r.nama+' → '+r.status);
+    $('formOp').style.display='none'; currentAsset=null; loadAssets();
+  }).catch(e=>{ $('btnSaveOp').disabled=false; toast('⚠ '+e.message); });
+};
+$('btnCancelOp').onclick = ()=>{ $('formOp').style.display='none'; currentAsset=null; };
+
+/* ---------- Rekap ---------- */
+$('btnRekap').onclick = ()=>{
+  run('getRekap', r=>{
+    $('sTotal').textContent=r.total; $('sSudah').textContent=r.sudah; $('sBelum').textContent=r.belum;
+    const cls = s => s==='Sesuai'?'ok':(s==='Belum Opname'?'bad':'warn');
+    $('tbRekap').innerHTML = r.rows.map(x=>`<tr><td>${esc(x.kode)}</td><td>${esc(x.nama)}</td><td>${esc(x.lokasi)}</td>
+      <td><span class="badge ${cls(x.status)}">${esc(x.status)}</span></td><td>${esc(x.kondisi)}</td>
+      <td>${esc(x.waktu)}</td><td>${esc(x.petugas)}</td></tr>`).join('')
+      || '<tr><td colspan="7" style="text-align:center;color:#888">Tidak ada data</td></tr>';
+  }, $('rPeriode').value);
+};
+
+loadAssets();
+envStatus();
+</script>
+</body>
+</html>
